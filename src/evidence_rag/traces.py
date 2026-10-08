@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -25,8 +27,16 @@ class TraceStore:
                 "PRIMARY KEY(run_id, sequence))"
             )
 
+        os.chmod(path, 0o600)
+
+    @contextmanager
     def connect(self):
-        return sqlite3.connect(self.path, timeout=5)
+        db = sqlite3.connect(self.path, timeout=5)
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
 
     def start(self, question: str, fingerprint: str) -> str:
         run_id = uuid.uuid4().hex

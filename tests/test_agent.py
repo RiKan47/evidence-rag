@@ -48,6 +48,32 @@ def test_fabricated_quote_cannot_be_accepted(tmp_path):
     assert result["citations"] == []
 
 
+def test_source_span_resolves_exact_read_text(tmp_path):
+    action = {
+        "tool": "finish",
+        "answer": "SQLite",
+        "citations": [{"chunk_id": "c1", "span_id": "s1"}],
+    }
+    agent = runner(tmp_path, [action])
+    result = agent.run("Which database stores Atlas inventory and receipts?")
+    assert result["status"] == "answered"
+    assert result["citations"][0]["quote"] == (
+        "Atlas stores inventory and receipts in one SQLite transaction."
+    )
+    assert replay(agent.store, result["trace_id"], agent.retriever)["verified_tool_events"] == 2
+
+
+def test_invented_span_id_cannot_be_accepted(tmp_path):
+    action = {
+        "tool": "finish",
+        "answer": "SQLite",
+        "citations": [{"chunk_id": "c1", "span_id": "s999"}],
+    }
+    agent = runner(tmp_path, [action], max_steps=1)
+    result = agent.run("Which database stores Atlas inventory and receipts?")
+    assert result["status"] == "abstained"
+
+
 def test_read_cannot_access_an_arbitrary_path(tmp_path):
     agent = runner(tmp_path, [{"tool": "read", "chunk_id": "/etc/passwd"}, finish()], max_steps=2)
     result = agent.run("Which database stores Atlas inventory and receipts?")
@@ -97,6 +123,14 @@ def test_replay_rejects_changed_corpus(tmp_path):
     altered = Retriever([Chunk("new", "new", "new.txt", "SQLite", 0)])
     with pytest.raises(ValueError, match="different corpus"):
         replay(agent.store, result["trace_id"], altered)
+
+
+def test_replay_rejects_different_retrieval_configuration(tmp_path):
+    agent = runner(tmp_path, [finish()])
+    result = agent.run("Which database stores Atlas inventory and receipts?")
+    changed = Retriever(agent.retriever.chunks, method="hybrid")
+    with pytest.raises(ValueError, match="retrieval configuration"):
+        replay(agent.store, result["trace_id"], changed)
 
 
 def test_execution_failure_is_recorded(tmp_path):

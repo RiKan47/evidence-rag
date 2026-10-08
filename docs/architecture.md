@@ -36,7 +36,7 @@ The policy receives bounded state: candidates, read text, completed searches, fe
 - Read IDs must originate from search results in this run. They are aliases, never filesystem paths.
 - Repeated queries and reads are rejected. The final model turn permits only `finish`.
 - Default maximum: four model calls, at most six executed tools including bootstrap, twelve candidate chunks, and 1,200 visible characters per read.
-- A finish answer requires a citation to a previously read chunk, with an exact quotation of at least eight characters. The service derives canonical document/chunk IDs.
+- A finish answer requires a citation to a previously read chunk, with an exact quotation of at least eight characters, or a span ID selecting exact source text. The service derives canonical document/chunk IDs and resolves selected span IDs into original quotations.
 - Quotation validation establishes source provenance. It does **not** prove that the answer logically follows from the quote; semantic entailment remains an evaluation task.
 - Schema/quote errors receive bounded feedback. Exhaustion or insufficient evidence returns `unknown` with an abstention reason.
 - The 120-second default is a soft deadline checked between calls. It does not interrupt a running PyTorch operation; request cancellation cannot stop inference immediately.

@@ -13,7 +13,7 @@ COPY pyproject.toml README.md LICENSE ./
 COPY src/ src/
 COPY examples/ examples/
 RUN pip install --no-deps . && evidence-rag index examples/corpus.jsonl --output /app/index.json
-RUN useradd --create-home --uid 10001 app && chown app:app /app/index.json
+RUN useradd --create-home --uid 10001 app && mkdir -p /app/work && chown app:app /app/index.json /app/work
 USER app
 EXPOSE 8000
 CMD ["evidence-rag", "serve", "--index", "/app/index.json", "--host", "0.0.0.0"]
@@ -23,7 +23,7 @@ COPY pyproject.toml README.md LICENSE ./
 COPY src/ src/
 COPY examples/ examples/
 RUN pip install --no-deps . && evidence-rag index examples/corpus.jsonl --output /app/index.json
-RUN useradd --create-home --uid 10001 app && chown app:app /app/index.json
+RUN useradd --create-home --uid 10001 app && mkdir -p /app/work && chown app:app /app/index.json /app/work
 USER app
 EXPOSE 8000
 CMD ["evidence-rag", "serve", "--index", "/app/index.json", "--host", "0.0.0.0", "--mode", "flashrag", "--method", "hybrid"]
