@@ -19,13 +19,22 @@ def main() -> None:
     index.add_argument("--output", type=Path, default=Path("work/index.json"))
     index.add_argument("--chunk-size", type=int, default=120)
     index.add_argument("--overlap", type=int, default=20)
+    replay = sub.add_parser("replay", help="verify a saved run without model calls")
+    replay.add_argument("run_id")
+    replay.add_argument("--index", type=Path, default=Path("work/index.json"))
+    replay.add_argument("--trace-db", type=Path, default=Path("work/traces.sqlite3"))
+    replay.add_argument("--method", choices=["bm25", "dense", "hybrid"], default="bm25")
     for command in ["ask", "evaluate", "serve"]:
         child = sub.add_parser(command)
         child.add_argument("--index", type=Path, default=Path("work/index.json"))
         child.add_argument("--method", choices=["bm25", "dense", "hybrid"], default="bm25")
-        child.add_argument("--mode", choices=["passages", "flashrag"], default="passages")
+        child.add_argument(
+            "--mode", choices=["passages", "flashrag", "qwen", "agent"], default="passages"
+        )
         child.add_argument("--top-k", type=int, default=3)
         child.add_argument("--expand", type=int, default=0)
+        child.add_argument("--trace-db", type=Path, default=Path("work/traces.sqlite3"))
+        child.add_argument("--max-steps", type=int, default=4)
         if command == "ask":
             child.add_argument("question")
         elif command == "evaluate":
@@ -49,8 +58,18 @@ def main() -> None:
         retriever = Retriever(load_index(args.index), args.method)
         if getattr(args, "no_retrieval", False) and args.mode != "flashrag":
             raise ValueError("--no-retrieval requires --mode flashrag")
+        if args.command == "replay":
+            from .agent import replay
+            from .traces import TraceStore
+
+            print(json.dumps(replay(TraceStore(args.trace_db), args.run_id, retriever), indent=2))
+            return
         engine = Engine(
-            retriever, args.mode, retrieval_enabled=not getattr(args, "no_retrieval", False)
+            retriever,
+            args.mode,
+            retrieval_enabled=not getattr(args, "no_retrieval", False),
+            trace_db=args.trace_db,
+            max_steps=args.max_steps,
         )
         if args.command == "ask":
             print(

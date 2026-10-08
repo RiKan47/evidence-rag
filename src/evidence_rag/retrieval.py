@@ -73,7 +73,7 @@ class Retriever:
         scores = []
         for index, count in enumerate(self.counts):
             score = 0.0
-            for token in set(tokens(question)):
+            for token in sorted(set(tokens(question))):
                 frequency = count[token]
                 denominator = frequency + 1.5 * (
                     1 - 0.75 + 0.75 * self.lengths[index] / self.average_length

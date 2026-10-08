@@ -72,6 +72,15 @@ def create_app(engine: Engine) -> FastAPI:
             raise HTTPException(404, "Chunk not found in the loaded corpus.")
         return asdict(chunk)
 
+    @app.get("/runs/{run_id}")
+    def run_trace(run_id: str):
+        if engine.agent is None:
+            raise HTTPException(404, "Run traces are available in agent and qwen modes.")
+        try:
+            return engine.agent.store.get(run_id)
+        except KeyError as error:
+            raise HTTPException(404, "Run not found.") from error
+
     @app.post("/ask")
     def ask(query: Query):
         return run_bounded(lambda: engine.ask(query.question, query.top_k, query.expand).to_dict())
