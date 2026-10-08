@@ -53,7 +53,7 @@ class Retriever:
         chunks: list[Chunk],
         method: str = "bm25",
         model: str = "sentence-transformers/all-MiniLM-L6-v2",
-        revision: str | None = None,
+        revision: str | None = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
     ):
         if method not in {"bm25", "dense", "hybrid"}:
             raise ValueError("method must be bm25, dense, or hybrid")
