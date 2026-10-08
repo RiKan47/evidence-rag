@@ -16,6 +16,7 @@ class Answer:
     retrieval_method: str
     evidence: list[dict]
     timing_ms: dict[str, float]
+    context_truncated: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -36,12 +37,13 @@ class Engine:
         start = time.perf_counter()
         hits = self.retriever.search(question, top_k, expand)
         retrieved = time.perf_counter()
+        truncated = False
         if not hits:
             answer = "No matching passages found."
         elif self.backend is None:
             answer = hits[0].chunk.text
         else:
-            answer = self.backend.answer(question, hits)
+            answer, truncated = self.backend.answer(question, hits)
         done = time.perf_counter()
         return Answer(
             question,
@@ -54,4 +56,5 @@ class Engine:
                 "generation": (done - retrieved) * 1000,
                 "total": (done - start) * 1000,
             },
+            truncated,
         )
