@@ -95,7 +95,9 @@ def parse_action(raw: str):
     elif isinstance(value, dict) and set(value) == {"answer", "citations"}:
         value = {"tool": "finish", **value}
     if isinstance(value, dict) and value.get("tool") == "finish":
-        for citation in value.get("citations", []):
+        for citation in (
+            value.get("citations", []) if isinstance(value.get("citations"), list) else []
+        ):
             if isinstance(citation, dict) and "preview" in citation and "quote" not in citation:
                 if set(citation) <= {"chunk_id", "preview", "document_id"}:
                     citation["quote"] = citation.pop("preview")
