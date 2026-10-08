@@ -20,7 +20,7 @@ class Query(BaseModel):
 
 
 def create_app(engine: Engine) -> FastAPI:
-    app = FastAPI(title="Evidence RAG", version="0.3.0")
+    app = FastAPI(title="Evidence RAG", version="0.4.0")
     gate = threading.BoundedSemaphore(2)
     app.state.capacity = gate
     chunk_by_id = {c.id: c for c in engine.retriever.chunks}

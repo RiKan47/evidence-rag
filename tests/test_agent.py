@@ -75,7 +75,7 @@ def test_budget_terminates_repeated_searches(tmp_path):
     result = agent.run("Which database stores Atlas inventory and receipts?")
     assert result["status"] == "abstained"
     assert result["usage"]["model_calls"] == 2
-    assert result["usage"]["tool_calls"] == 4
+    assert result["usage"]["tool_calls"] == 3
 
 
 def test_replay_rejects_changed_corpus(tmp_path):
@@ -113,3 +113,12 @@ def test_unread_search_result_cannot_be_cited(tmp_path):
     result = agent.run("Which database stores Atlas inventory and receipts?")
     assert result["status"] == "abstained"
     assert any("not read" in e.get("message", "") for e in result["trace"])
+
+
+def test_repeated_search_is_rejected_before_execution(tmp_path):
+    query = "Which database stores Atlas inventory and receipts?"
+    agent = runner(tmp_path, [{"tool": "search", "query": query}, finish()], max_steps=2)
+    result = agent.run(query)
+    assert result["status"] == "answered"
+    assert result["usage"]["tool_calls"] == 2
+    assert any("already searched" in e.get("message", "") for e in result["trace"])
