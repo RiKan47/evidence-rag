@@ -56,21 +56,51 @@ ACTIONS = TypeAdapter(Annotated[Search | Read | Finish, Field(discriminator="too
 
 def parse_action(raw: str):
     raw = raw.strip()
-    if raw.startswith("<tool_call>") and raw.endswith("</tool_call>"):
-        raw = raw[len("<tool_call>") : -len("</tool_call>")].strip()
-    try:
-        value = json.loads(raw)
-        if isinstance(value, dict) and set(value) == {"name", "arguments"}:
-            if not isinstance(value["arguments"], dict):
-                raise ValueError("tool arguments must be an object")
-            if "tool" in value["arguments"]:
-                raise ValueError("tool discriminator belongs to the function name")
-            raw = json.dumps({"tool": value["name"], **value["arguments"]})
-    except json.JSONDecodeError:
-        pass
+    if raw.startswith("<tool_call>"):
+        raw = raw[len("<tool_call>") :].strip()
+        if raw.endswith("</tool_call>"):
+            raw = raw[: -len("</tool_call>")].strip()
     if raw.startswith("```json") and raw.endswith("```"):
         raw = raw[7:-3].strip()
-    return ACTIONS.validate_json(raw)
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError:
+        # Small local models sometimes stop one or two closing brackets early.
+        # Never repair a string, add fields, or invent argument values.
+        stack, quoted, escaped = [], False, False
+        for character in raw:
+            if quoted:
+                if escaped:
+                    escaped = False
+                elif character == "\\":
+                    escaped = True
+                elif character == '"':
+                    quoted = False
+            elif character == '"':
+                quoted = True
+            elif character in "[{":
+                stack.append("}" if character == "{" else "]")
+            elif character in "]}":
+                if not stack or stack.pop() != character:
+                    raise ValueError("invalid JSON bracket nesting")
+        if quoted or not 1 <= len(stack) <= 2:
+            raise ValueError("invalid JSON action")
+        value = json.loads(raw + "".join(reversed(stack)))
+    if isinstance(value, dict) and set(value) == {"name", "arguments"}:
+        if not isinstance(value["arguments"], dict):
+            raise ValueError("tool arguments must be an object")
+        if "tool" in value["arguments"]:
+            raise ValueError("tool discriminator belongs to the function name")
+        value = {"tool": value["name"], **value["arguments"]}
+    elif isinstance(value, dict) and set(value) == {"answer", "citations"}:
+        value = {"tool": "finish", **value}
+    if isinstance(value, dict) and value.get("tool") == "finish":
+        for citation in value.get("citations", []):
+            if isinstance(citation, dict) and "preview" in citation and "quote" not in citation:
+                if set(citation) <= {"chunk_id", "preview", "document_id"}:
+                    citation["quote"] = citation.pop("preview")
+                    citation.pop("document_id", None)
+    return ACTIONS.validate_python(value)
 
 
 def tool_schemas():
@@ -315,6 +345,7 @@ class AgentRunner:
                     return finish("abstained", "unknown", [], "deadline")
                 try:
                     action = parse_action(raw)
+                    log({"kind": "action", "normalized": action.model_dump()})
                     feedback = ""
                     if action.tool not in allowed_tools:
                         raise ValueError("The remaining budget permits only finish")

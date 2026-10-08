@@ -70,6 +70,19 @@ def test_native_function_call_format_is_validated():
         parse_action('{"name":"search","arguments":{"query":"cache","tool":"read"}}')
 
 
+def test_provider_normalization_preserves_quote_values():
+    raw = (
+        '<tool_call>{"name":"finish","arguments":{"answer":"SQLite","citations":'
+        '[{"chunk_id":"c1","document_id":"atlas-storage",'
+        '"preview":"Atlas stores inventory in SQLite."}]}'
+    )
+    action = parse_action(raw)
+    assert action.answer == "SQLite"
+    assert action.citations[0].quote == "Atlas stores inventory in SQLite."
+    with pytest.raises(ValueError):
+        parse_action('{"tool":"search","query":"unfinished')
+
+
 def test_budget_terminates_repeated_searches(tmp_path):
     agent = runner(tmp_path, [{"tool": "search", "query": "SQLite"}] * 2, max_steps=2)
     result = agent.run("Which database stores Atlas inventory and receipts?")
