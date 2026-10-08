@@ -1,0 +1,381 @@
+{
+  "comparison/bm25-passages": {
+    "manifest": {
+      "corpus_sha256": "3599b2439c441c2c13b87d4843eaacf9c2e6e7a151becc1d9de94ac026be13cd",
+      "dataset_sha256": "f5778f997be79d18208517eb85016c1e6d78d7080a6ef6ae086a029ccb90c82c",
+      "git_commit": "fcbc41c87c8d34838a1f7ee4433d07a79be6dbe0",
+      "git_dirty": false,
+      "python": "3.11.16",
+      "timestamp_utc": "2026-10-08T00:29:03.080682+00:00",
+      "logical_cpus": 2,
+      "retrieval_enabled": true,
+      "platform": "Linux-7.0.0-1012-oracle-aarch64-with-glibc2.39",
+      "versions": {
+        "evidence-rag": "0.3.0",
+        "flashrag-dev": "0.1.2",
+        "torch": "2.6.0+cpu",
+        "transformers": "4.44.2",
+        "sentence-transformers": "3.2.1",
+        "numpy": "1.26.4"
+      },
+      "method": "bm25",
+      "mode": "passages",
+      "top_k": 3,
+      "expand": 0,
+      "dense_model": null,
+      "dense_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "timing_scope": "per-question retrieval + answering; engine initialization excluded; first dense query includes encoder initialization and corpus encoding"
+    },
+    "summary": {
+      "em": 0.0,
+      "f1": 0.1180596420263603,
+      "evidence_recall": 1.0,
+      "all_evidence_found": 1.0,
+      "mrr": 1.0,
+      "cases": 10,
+      "latency_median_ms": 0.0523999915458262,
+      "latency_p95_ms": 0.06896001286804676
+    }
+  },
+  "comparison/no-retrieval": {
+    "manifest": {
+      "corpus_sha256": "3599b2439c441c2c13b87d4843eaacf9c2e6e7a151becc1d9de94ac026be13cd",
+      "dataset_sha256": "f5778f997be79d18208517eb85016c1e6d78d7080a6ef6ae086a029ccb90c82c",
+      "git_commit": "fcbc41c87c8d34838a1f7ee4433d07a79be6dbe0",
+      "git_dirty": false,
+      "python": "3.11.16",
+      "timestamp_utc": "2026-10-08T00:29:07.514916+00:00",
+      "logical_cpus": 2,
+      "retrieval_enabled": false,
+      "platform": "Linux-7.0.0-1012-oracle-aarch64-with-glibc2.39",
+      "versions": {
+        "evidence-rag": "0.3.0",
+        "flashrag-dev": "0.1.2",
+        "torch": "2.6.0+cpu",
+        "transformers": "4.44.2",
+        "sentence-transformers": "3.2.1",
+        "numpy": "1.26.4"
+      },
+      "method": "bm25",
+      "mode": "flashrag",
+      "top_k": 3,
+      "expand": 0,
+      "dense_model": null,
+      "dense_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "timing_scope": "per-question retrieval + answering; engine initialization excluded; first dense query includes encoder initialization and corpus encoding",
+      "generator_model": "google/flan-t5-small",
+      "generator_revision": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab"
+    },
+    "summary": {
+      "em": 0.1,
+      "f1": 0.1,
+      "evidence_recall": 0.0,
+      "all_evidence_found": 0.0,
+      "mrr": 0.0,
+      "cases": 10,
+      "latency_median_ms": 121.97214749176055,
+      "latency_p95_ms": 242.17413400765508
+    }
+  },
+  "comparison/bm25-flashrag": {
+    "manifest": {
+      "corpus_sha256": "3599b2439c441c2c13b87d4843eaacf9c2e6e7a151becc1d9de94ac026be13cd",
+      "dataset_sha256": "f5778f997be79d18208517eb85016c1e6d78d7080a6ef6ae086a029ccb90c82c",
+      "git_commit": "fcbc41c87c8d34838a1f7ee4433d07a79be6dbe0",
+      "git_dirty": false,
+      "python": "3.11.16",
+      "timestamp_utc": "2026-10-08T00:29:11.161639+00:00",
+      "logical_cpus": 2,
+      "retrieval_enabled": true,
+      "platform": "Linux-7.0.0-1012-oracle-aarch64-with-glibc2.39",
+      "versions": {
+        "evidence-rag": "0.3.0",
+        "flashrag-dev": "0.1.2",
+        "torch": "2.6.0+cpu",
+        "transformers": "4.44.2",
+        "sentence-transformers": "3.2.1",
+        "numpy": "1.26.4"
+      },
+      "method": "bm25",
+      "mode": "flashrag",
+      "top_k": 3,
+      "expand": 0,
+      "dense_model": null,
+      "dense_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "timing_scope": "per-question retrieval + answering; engine initialization excluded; first dense query includes encoder initialization and corpus encoding",
+      "generator_model": "google/flan-t5-small",
+      "generator_revision": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab"
+    },
+    "summary": {
+      "em": 0.4,
+      "f1": 0.6601587301587302,
+      "evidence_recall": 1.0,
+      "all_evidence_found": 1.0,
+      "mrr": 1.0,
+      "cases": 10,
+      "latency_median_ms": 266.584936005529,
+      "latency_p95_ms": 423.2747450005263
+    }
+  },
+  "comparison/dense-flashrag": {
+    "manifest": {
+      "corpus_sha256": "3599b2439c441c2c13b87d4843eaacf9c2e6e7a151becc1d9de94ac026be13cd",
+      "dataset_sha256": "f5778f997be79d18208517eb85016c1e6d78d7080a6ef6ae086a029ccb90c82c",
+      "git_commit": "fcbc41c87c8d34838a1f7ee4433d07a79be6dbe0",
+      "git_dirty": false,
+      "python": "3.11.16",
+      "timestamp_utc": "2026-10-08T00:29:18.006263+00:00",
+      "logical_cpus": 2,
+      "retrieval_enabled": true,
+      "platform": "Linux-7.0.0-1012-oracle-aarch64-with-glibc2.39",
+      "versions": {
+        "evidence-rag": "0.3.0",
+        "flashrag-dev": "0.1.2",
+        "torch": "2.6.0+cpu",
+        "transformers": "4.44.2",
+        "sentence-transformers": "3.2.1",
+        "numpy": "1.26.4"
+      },
+      "method": "dense",
+      "mode": "flashrag",
+      "top_k": 3,
+      "expand": 0,
+      "dense_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "dense_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "timing_scope": "per-question retrieval + answering; engine initialization excluded; first dense query includes encoder initialization and corpus encoding",
+      "generator_model": "google/flan-t5-small",
+      "generator_revision": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab"
+    },
+    "summary": {
+      "em": 0.4,
+      "f1": 0.6601587301587302,
+      "evidence_recall": 1.0,
+      "all_evidence_found": 1.0,
+      "mrr": 1.0,
+      "cases": 10,
+      "latency_median_ms": 307.482338976115,
+      "latency_p95_ms": 3349.1184430313297
+    }
+  },
+  "comparison/hybrid-flashrag": {
+    "manifest": {
+      "corpus_sha256": "3599b2439c441c2c13b87d4843eaacf9c2e6e7a151becc1d9de94ac026be13cd",
+      "dataset_sha256": "f5778f997be79d18208517eb85016c1e6d78d7080a6ef6ae086a029ccb90c82c",
+      "git_commit": "fcbc41c87c8d34838a1f7ee4433d07a79be6dbe0",
+      "git_dirty": false,
+      "python": "3.11.16",
+      "timestamp_utc": "2026-10-08T00:29:23.470356+00:00",
+      "logical_cpus": 2,
+      "retrieval_enabled": true,
+      "platform": "Linux-7.0.0-1012-oracle-aarch64-with-glibc2.39",
+      "versions": {
+        "evidence-rag": "0.3.0",
+        "flashrag-dev": "0.1.2",
+        "torch": "2.6.0+cpu",
+        "transformers": "4.44.2",
+        "sentence-transformers": "3.2.1",
+        "numpy": "1.26.4"
+      },
+      "method": "hybrid",
+      "mode": "flashrag",
+      "top_k": 3,
+      "expand": 0,
+      "dense_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "dense_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "timing_scope": "per-question retrieval + answering; engine initialization excluded; first dense query includes encoder initialization and corpus encoding",
+      "generator_model": "google/flan-t5-small",
+      "generator_revision": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab"
+    },
+    "summary": {
+      "em": 0.4,
+      "f1": 0.6601587301587302,
+      "evidence_recall": 1.0,
+      "all_evidence_found": 1.0,
+      "mrr": 1.0,
+      "cases": 10,
+      "latency_median_ms": 354.2717820382677,
+      "latency_p95_ms": 1031.7634629900567
+    }
+  },
+  "hotpot-development": {
+    "manifest": {
+      "corpus_sha256": "5360a2972503bf5a68fdbd6a94d3499f118058c75cd1c4f637b4892562ef1371",
+      "dataset_sha256": "9c202380668e0d7a6af1936a269a8339559fd52b0c060ce6e4d19d1b87a941d9",
+      "git_commit": "b7595f887dc087e3e0708ddbd86fc201f95c9039",
+      "git_dirty": true,
+      "python": "3.11.16",
+      "timestamp_utc": "2026-10-08T00:37:07.801687+00:00",
+      "logical_cpus": 2,
+      "retrieval_enabled": true,
+      "platform": "Linux-7.0.0-1012-oracle-aarch64-with-glibc2.39",
+      "versions": {
+        "evidence-rag": "0.3.0",
+        "flashrag-dev": "0.1.2",
+        "torch": "2.6.0+cpu",
+        "transformers": "4.44.2",
+        "sentence-transformers": "3.2.1",
+        "numpy": "1.26.4"
+      },
+      "method": "hybrid",
+      "mode": "flashrag",
+      "top_k": 3,
+      "expand": 0,
+      "dense_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "dense_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "timing_scope": "per-question retrieval + answering; engine initialization excluded; first dense query includes encoder initialization and corpus encoding",
+      "generator_model": "google/flan-t5-small",
+      "generator_revision": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab"
+    },
+    "summary": {
+      "em": 0.25,
+      "f1": 0.345,
+      "evidence_recall": 0.675,
+      "all_evidence_found": 0.4,
+      "mrr": 0.8666666666666667,
+      "cases": 20,
+      "latency_median_ms": 1170.603485981701,
+      "latency_p95_ms": 1739.6812480292283
+    }
+  },
+  "hotpot-evaluation": {
+    "manifest": {
+      "corpus_sha256": "5360a2972503bf5a68fdbd6a94d3499f118058c75cd1c4f637b4892562ef1371",
+      "dataset_sha256": "83350a5328f6fc4668053ceea7eee23e8de3128bff836aa8c2ad60a6e157c2fe",
+      "git_commit": "ed8113eba99e85ddf3c850c91d147e1d64605636",
+      "git_dirty": true,
+      "python": "3.11.16",
+      "timestamp_utc": "2026-10-08T00:50:32.731415+00:00",
+      "logical_cpus": 2,
+      "retrieval_enabled": true,
+      "platform": "Linux-7.0.0-1012-oracle-aarch64-with-glibc2.39",
+      "versions": {
+        "evidence-rag": "0.4.0",
+        "flashrag-dev": "0.1.2",
+        "torch": "2.6.0+cpu",
+        "transformers": "4.44.2",
+        "sentence-transformers": "3.2.1",
+        "numpy": "1.26.4"
+      },
+      "method": "hybrid",
+      "mode": "flashrag",
+      "top_k": 3,
+      "expand": 0,
+      "dense_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "dense_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "timing_scope": "per-question retrieval + answering; engine initialization excluded; first dense query includes encoder initialization and corpus encoding",
+      "generator_model": "google/flan-t5-small",
+      "generator_revision": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab"
+    },
+    "summary": {
+      "em": 0.25,
+      "f1": 0.4066666666666667,
+      "evidence_recall": 0.775,
+      "all_evidence_found": 0.55,
+      "mrr": 0.95,
+      "cited_evidence_recall": 0.0,
+      "cases": 20,
+      "latency_median_ms": 732.3917325120419,
+      "latency_p95_ms": 1257.1953360456973
+    }
+  },
+  "hotpot-static-pilot": {
+    "manifest": {
+      "corpus_sha256": "5360a2972503bf5a68fdbd6a94d3499f118058c75cd1c4f637b4892562ef1371",
+      "dataset_sha256": "e20847d410700b9e4ab69935b05e7d3cfa475fba9f89aa4ac2d0f17d74a9b0b4",
+      "git_commit": "ab129b251da9af75d4781a79d4682519c1848b80",
+      "git_dirty": true,
+      "python": "3.11.16",
+      "timestamp_utc": "2026-10-08T00:55:26.115063+00:00",
+      "logical_cpus": 2,
+      "retrieval_enabled": true,
+      "platform": "Linux-7.0.0-1012-oracle-aarch64-with-glibc2.39",
+      "versions": {
+        "evidence-rag": "0.4.0",
+        "flashrag-dev": "0.1.2",
+        "torch": "2.6.0+cpu",
+        "transformers": "4.44.2",
+        "sentence-transformers": "3.2.1",
+        "numpy": "1.26.4"
+      },
+      "method": "hybrid",
+      "mode": "qwen",
+      "top_k": 2,
+      "expand": 0,
+      "dense_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "dense_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "timing_scope": "per-question retrieval + answering; engine initialization excluded; first dense query includes encoder initialization and corpus encoding",
+      "generator_model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "generator_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "max_steps": 1,
+      "deadline_seconds": 120,
+      "quote_check": "exact quotation in a read observation; not semantic entailment"
+    },
+    "summary": {
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.75,
+      "all_evidence_found": 0.5,
+      "mrr": 1.0,
+      "cited_evidence_recall": 0.0,
+      "cases": 2,
+      "latency_median_ms": 120137.34819900128,
+      "latency_p95_ms": 146834.29510897258,
+      "answered_rate": 0.0,
+      "answered_em": null,
+      "mean_model_calls": 1,
+      "mean_tool_calls": 3,
+      "mean_input_tokens": 898.5,
+      "mean_output_tokens": 180
+    }
+  },
+  "hotpot-agent-pilot": {
+    "manifest": {
+      "corpus_sha256": "5360a2972503bf5a68fdbd6a94d3499f118058c75cd1c4f637b4892562ef1371",
+      "dataset_sha256": "e20847d410700b9e4ab69935b05e7d3cfa475fba9f89aa4ac2d0f17d74a9b0b4",
+      "git_commit": "ab129b251da9af75d4781a79d4682519c1848b80",
+      "git_dirty": true,
+      "python": "3.11.16",
+      "timestamp_utc": "2026-10-08T00:59:41.136922+00:00",
+      "logical_cpus": 2,
+      "retrieval_enabled": true,
+      "platform": "Linux-7.0.0-1012-oracle-aarch64-with-glibc2.39",
+      "versions": {
+        "evidence-rag": "0.4.0",
+        "flashrag-dev": "0.1.2",
+        "torch": "2.6.0+cpu",
+        "transformers": "4.44.2",
+        "sentence-transformers": "3.2.1",
+        "numpy": "1.26.4"
+      },
+      "method": "hybrid",
+      "mode": "agent",
+      "top_k": 2,
+      "expand": 0,
+      "dense_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "dense_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "timing_scope": "per-question retrieval + answering; engine initialization excluded; first dense query includes encoder initialization and corpus encoding",
+      "generator_model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "generator_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "max_steps": 3,
+      "deadline_seconds": 120,
+      "quote_check": "exact quotation in a read observation; not semantic entailment"
+    },
+    "summary": {
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.75,
+      "all_evidence_found": 0.5,
+      "mrr": 1.0,
+      "cited_evidence_recall": 0.0,
+      "cases": 2,
+      "latency_median_ms": 121656.55621499172,
+      "latency_p95_ms": 148281.47183603141,
+      "answered_rate": 0.0,
+      "answered_em": null,
+      "mean_model_calls": 3,
+      "mean_tool_calls": 3,
+      "mean_input_tokens": 3015,
+      "mean_output_tokens": 222
+    }
+  }
+}

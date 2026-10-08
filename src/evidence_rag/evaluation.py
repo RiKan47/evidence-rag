@@ -97,11 +97,20 @@ def evaluate(engine: Engine, dataset: Path, output: Path, top_k: int = 3, expand
                 "evidence_recall": len(found & gold) / len(gold),
                 "all_evidence_found": float(gold <= found),
                 "mrr": 1 / rank if rank else 0.0,
+                "cited_evidence_recall": len({c["document_id"] for c in result["citations"]} & gold)
+                / len(gold),
             }
         )
     summary = {
         name: statistics.mean(row[name] for row in rows)
-        for name in ["em", "f1", "evidence_recall", "all_evidence_found", "mrr"]
+        for name in [
+            "em",
+            "f1",
+            "evidence_recall",
+            "all_evidence_found",
+            "mrr",
+            "cited_evidence_recall",
+        ]
     }
     summary.update(
         {
@@ -110,6 +119,16 @@ def evaluate(engine: Engine, dataset: Path, output: Path, top_k: int = 3, expand
             "latency_p95_ms": percentile([r["timing_ms"]["total"] for r in rows], 0.95),
         }
     )
+    if engine.mode in {"agent", "qwen"}:
+        accepted = [r for r in rows if r["status"] == "answered"]
+        summary.update(
+            answered_rate=len(accepted) / len(rows),
+            answered_em=statistics.mean(r["em"] for r in accepted) if accepted else None,
+            mean_model_calls=statistics.mean(r["usage"]["model_calls"] for r in rows),
+            mean_tool_calls=statistics.mean(r["usage"]["tool_calls"] for r in rows),
+            mean_input_tokens=statistics.mean(r["usage"]["input_tokens"] for r in rows),
+            mean_output_tokens=statistics.mean(r["usage"]["output_tokens"] for r in rows),
+        )
     versions = {}
     for package in [
         "evidence-rag",
@@ -159,6 +178,16 @@ def evaluate(engine: Engine, dataset: Path, output: Path, top_k: int = 3, expand
         "timing_scope": "per-question retrieval + answering; engine initialization excluded; "
         "first dense query includes encoder initialization and corpus encoding",
     }
+    if engine.mode in {"agent", "qwen"}:
+        from .agent import AGENT_MODEL, AGENT_REVISION
+
+        manifest.update(
+            generator_model=AGENT_MODEL,
+            generator_revision=AGENT_REVISION,
+            max_steps=engine.agent.max_steps,
+            deadline_seconds=engine.agent.timeout,
+            quote_check="exact quotation in a read observation; not semantic entailment",
+        )
     if engine.mode == "flashrag":
         from .research import GENERATOR_MODEL, GENERATOR_REVISION
 

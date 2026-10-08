@@ -36,6 +36,9 @@ q('#query-form').addEventListener('submit', async event=>{
   const data=await response.json();if(!response.ok) throw new Error(typeof data.detail==='string'?data.detail:'Please check the question and options.');
   const card=element('article','','card');card.append(element('h2',data.mode==='passages'?'Best matching passage':'Answer'),element('p',data.answer,'answer'),element('p',`Retrieval: ${data.timing_ms.retrieval.toFixed(1)} ms · Answering: ${data.timing_ms.generation.toFixed(1)} ms`,'meta'));
   if(data.context_truncated) card.append(element('p','The retrieved context exceeded the model input budget and was truncated.','meta'));
+  if(data.status==='abstained') card.append(element('p',`The agent declined to answer: ${data.stop_reason}.`,'meta'));
+  if(data.citations?.length){const citations=element('div','');citations.append(element('h3','Source quotations'));for(const citation of data.citations) citations.append(element('p',`${citation.document_id}: “${citation.quote}”`));card.append(citations);}
+  if(data.trace?.length){const trace=element('details','');trace.append(element('summary',`Run trace · ${data.usage.model_calls} model calls · ${data.usage.tool_calls} tool calls`),element('pre',JSON.stringify(data.trace,null,2)));card.append(trace);}
   for(const evidence of data.evidence){const details=element('details','');details.append(element('summary',`${evidence.document_id} · ${evidence.origin}`),element('p',evidence.text),element('p',`Source: ${evidence.source}${evidence.page?' · page '+evidence.page:''} · chunk ${evidence.id}`,'meta'));card.append(details);}
   q('#result').append(card);
  } catch(error){q('#status').textContent=error.message;} finally{q('#submit').disabled=false;}
