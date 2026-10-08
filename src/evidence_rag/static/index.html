@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evidence RAG</title>
+<style>
+:root{color-scheme:light;font-family:system-ui,sans-serif;color:#173042;background:#f5f7f9}
+body{max-width:960px;margin:48px auto;padding:0 24px}h1{font-size:2.3rem;margin-bottom:8px}
+p{line-height:1.6}form,.card{background:white;padding:24px;border:1px solid #dae2e8;border-radius:12px;margin:20px 0}
+label{display:block;margin-bottom:8px;font-weight:600}textarea{box-sizing:border-box;width:100%;font:inherit;padding:12px;min-height:96px}
+button{background:#15556e;color:white;border:0;border-radius:6px;padding:12px 20px;font:inherit;cursor:pointer;margin-top:16px}
+button:disabled{opacity:.5;cursor:wait}.meta{color:#516674;font-size:.9rem}.answer{white-space:pre-wrap}details{margin:16px 0}summary{cursor:pointer;font-weight:600}
+select{padding:6px;margin:8px 16px 0 0}#status[role=alert]{color:#8b2618}a{color:#15556e}
+</style>
+<h1>Evidence RAG</h1>
+<p>Ask a question about the loaded documents, then inspect the passages behind the result.</p>
+<p id="configuration" class="meta">Loading corpus information…</p>
+<form id="query-form">
+<label for="question">Question</label>
+<textarea id="question" maxlength="2000" required>Which database stores Atlas inventory and receipts?</textarea>
+<label for="top-k">Retrieved passages</label><select id="top-k"><option>1</option><option selected>3</option><option>5</option></select>
+<label for="expand">Neighboring chunks</label><select id="expand"><option value="0">None</option><option value="1">One on each side</option><option value="2">Two on each side</option></select>
+<br><button id="submit" type="submit">Find evidence</button>
+</form>
+<p id="status" role="alert" aria-live="polite"></p>
+<section id="result" aria-live="polite"></section>
+<p class="meta">Sources identify retrieved context. They do not certify that every generated statement is supported. <a href="/docs">API documentation</a></p>
+<script>
+const q = selector => document.querySelector(selector);
+function element(tag, text, className) { const node = document.createElement(tag); node.textContent = text; if(className) node.className = className; return node; }
+fetch('/health').then(r=>r.json()).then(info=>{q('#configuration').textContent=`${info.chunks} chunks · ${info.method} retrieval · ${info.mode === 'passages' ? 'Extracted passages (no language model)' : 'Local model answers'}`;}).catch(()=>{q('#configuration').textContent='Could not load corpus information.';});
+q('#query-form').addEventListener('submit', async event=>{
+ event.preventDefault();q('#submit').disabled=true;q('#status').textContent='';q('#result').replaceChildren();
+ try {
+  const response=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q('#question').value,top_k:Number(q('#top-k').value),expand:Number(q('#expand').value)})});
+  const data=await response.json();if(!response.ok) throw new Error(typeof data.detail==='string'?data.detail:'Please check the question and options.');
+  const card=element('article','','card');card.append(element('h2',data.mode==='passages'?'Best matching passage':'Answer'),element('p',data.answer,'answer'),element('p',`Retrieval: ${data.timing_ms.retrieval.toFixed(1)} ms · Answering: ${data.timing_ms.generation.toFixed(1)} ms`,'meta'));
+  if(data.context_truncated) card.append(element('p','The retrieved context exceeded the model input budget and was truncated.','meta'));
+  for(const evidence of data.evidence){const details=element('details','');details.append(element('summary',`${evidence.document_id} · ${evidence.origin}`),element('p',evidence.text),element('p',`Source: ${evidence.source}${evidence.page?' · page '+evidence.page:''} · chunk ${evidence.id}`,'meta'));card.append(details);}
+  q('#result').append(card);
+ } catch(error){q('#status').textContent=error.message;} finally{q('#submit').disabled=false;}
+});
+</script>
+</html>
