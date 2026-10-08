@@ -1,0 +1,41 @@
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements/base.txt && pip install --no-deps -e .
+      - run: ruff check src tests && ruff format --check src tests
+      - run: pytest -q
+      - run: |
+          evidence-rag index examples/corpus.jsonl
+          evidence-rag evaluate examples/questions.jsonl --output results/offline
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-report-${{ matrix.python }}
+          path: results/offline/
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t evidence-rag:demo .
+      - run: |
+          docker run -d --name evidence-rag -p 127.0.0.1:8000:8000 evidence-rag:demo
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8000/health
+          curl --fail --silent -H 'Content-Type: application/json' -d '{"question":"Which database stores Atlas inventory and receipts?"}' http://127.0.0.1:8000/ask
+      - if: always()
+        run: docker logs evidence-rag || true

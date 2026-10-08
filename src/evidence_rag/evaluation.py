@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import datetime
 import hashlib
 import html
 import importlib.metadata
 import json
+import os
 import platform
 import re
 import statistics
@@ -122,10 +124,19 @@ def evaluate(engine: Engine, dataset: Path, output: Path, top_k: int = 3, expand
         except importlib.metadata.PackageNotFoundError:
             pass
     try:
+        repository = Path(__file__).resolve().parents[2]
+        if not (repository / ".git").exists():
+            raise OSError("source checkout unavailable")
         commit = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL
+            ["git", "-C", str(repository), "rev-parse", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
         ).strip()
-        dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True))
+        dirty = bool(
+            subprocess.check_output(
+                ["git", "-C", str(repository), "status", "--porcelain"], text=True
+            )
+        )
     except (OSError, subprocess.CalledProcessError):
         commit, dirty = None, None
     manifest = {
@@ -134,6 +145,9 @@ def evaluate(engine: Engine, dataset: Path, output: Path, top_k: int = 3, expand
         "git_commit": commit,
         "git_dirty": dirty,
         "python": platform.python_version(),
+        "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "logical_cpus": os.cpu_count(),
+        "retrieval_enabled": engine.retrieval_enabled,
         "platform": platform.platform(),
         "versions": versions,
         "method": engine.retriever.method,

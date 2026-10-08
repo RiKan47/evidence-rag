@@ -30,6 +30,11 @@ def main() -> None:
             child.add_argument("question")
         elif command == "evaluate":
             child.add_argument("dataset", type=Path)
+            child.add_argument(
+                "--no-retrieval",
+                action="store_true",
+                help="run a local-model baseline without document context",
+            )
             child.add_argument("--output", type=Path, default=Path("results/run"))
         else:
             child.add_argument("--host", default="127.0.0.1")
@@ -42,7 +47,11 @@ def main() -> None:
             print(json.dumps({"chunks": len(chunks), "index": str(args.output)}))
             return
         retriever = Retriever(load_index(args.index), args.method)
-        engine = Engine(retriever, args.mode)
+        if getattr(args, "no_retrieval", False) and args.mode != "flashrag":
+            raise ValueError("--no-retrieval requires --mode flashrag")
+        engine = Engine(
+            retriever, args.mode, retrieval_enabled=not getattr(args, "no_retrieval", False)
+        )
         if args.command == "ask":
             print(
                 json.dumps(engine.ask(args.question, args.top_k, args.expand).to_dict(), indent=2)
