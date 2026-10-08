@@ -1,0 +1,10 @@
+{"id":"q1","question":"How do Atlas clients avoid duplicate inventory changes on retries?","answers":["an idempotency key"],"evidence_ids":["atlas-retries"]}
+{"id":"q2","question":"Which database stores Atlas inventory and receipts?","answers":["SQLite"],"evidence_ids":["atlas-storage"]}
+{"id":"q3","question":"How long do Beacon cache entries live?","answers":["sixty seconds","60 seconds"],"evidence_ids":["beacon-cache"]}
+{"id":"q4","question":"What estimates event-time progress in Beacon?","answers":["a watermark","watermark"],"evidence_ids":["beacon-events"]}
+{"id":"q5","question":"What updates can Cedar lose after a crash?","answers":["updates after the most recent snapshot"],"evidence_ids":["cedar-snapshots"]}
+{"id":"q6","question":"What does Cedar apply when its ingestion queue is full?","answers":["backpressure"],"evidence_ids":["cedar-memory"]}
+{"id":"q7","question":"Does fast retrieval guarantee a fast end-to-end answer in Delta?","answers":["no"],"evidence_ids":["delta-measurement"]}
+{"id":"q8","question":"What does Delta attach to retrieved passages?","answers":["source document identifiers"],"evidence_ids":["delta-evidence"]}
+{"id":"q9","question":"What are both mechanisms used by Atlas to preserve inventory consistency?","answers":["idempotency keys and SQLite transactions"],"evidence_ids":["atlas-retries","atlas-storage"]}
+{"id":"q10","question":"What separate limits does Cedar need for queued work and stored keys?","answers":["a bounded queue and an admission policy"],"evidence_ids":["cedar-memory"]}

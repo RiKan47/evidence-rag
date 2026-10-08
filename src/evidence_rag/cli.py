@@ -1,0 +1,65 @@
+"""Command-line entry point."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from .corpus import ingest, load_index, save_index
+from .engine import Engine
+from .retrieval import Retriever
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Traceable document QA and evaluation")
+    sub = parser.add_subparsers(dest="command", required=True)
+    index = sub.add_parser("index", help="ingest text, Markdown, JSONL, and text PDFs")
+    index.add_argument("corpus", type=Path)
+    index.add_argument("--output", type=Path, default=Path("work/index.json"))
+    index.add_argument("--chunk-size", type=int, default=120)
+    index.add_argument("--overlap", type=int, default=20)
+    for command in ["ask", "evaluate", "serve"]:
+        child = sub.add_parser(command)
+        child.add_argument("--index", type=Path, default=Path("work/index.json"))
+        child.add_argument("--method", choices=["bm25", "dense", "hybrid"], default="bm25")
+        child.add_argument("--mode", choices=["passages", "flashrag"], default="passages")
+        child.add_argument("--top-k", type=int, default=3)
+        child.add_argument("--expand", type=int, default=0)
+        if command == "ask":
+            child.add_argument("question")
+        elif command == "evaluate":
+            child.add_argument("dataset", type=Path)
+            child.add_argument("--output", type=Path, default=Path("results/run"))
+        else:
+            child.add_argument("--host", default="127.0.0.1")
+            child.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args()
+    try:
+        if args.command == "index":
+            chunks = ingest(args.corpus, args.chunk_size, args.overlap)
+            save_index(args.output, chunks)
+            print(json.dumps({"chunks": len(chunks), "index": str(args.output)}))
+            return
+        retriever = Retriever(load_index(args.index), args.method)
+        engine = Engine(retriever, args.mode)
+        if args.command == "ask":
+            print(
+                json.dumps(engine.ask(args.question, args.top_k, args.expand).to_dict(), indent=2)
+            )
+        elif args.command == "evaluate":
+            from .evaluation import evaluate
+
+            print(
+                json.dumps(
+                    evaluate(engine, args.dataset, args.output, args.top_k, args.expand), indent=2
+                )
+            )
+        else:
+            import uvicorn
+
+            from .api import create_app
+
+            uvicorn.run(create_app(engine), host=args.host, port=args.port)
+    except (ValueError, OSError, ImportError) as error:
+        parser.exit(2, f"error: {error}\n")
