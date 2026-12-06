@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { ask, getHealth, MAX_QUESTION, type Answer, type Citation, type Evidence, type Health } from './api'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { ask, CORPUS_URL, getCorpus, getHealth, MAX_QUESTION, type Answer, type Citation, type CorpusDocument, type Evidence, type Health } from './api'
 
 const prompts = [
   'Which database stores Atlas inventory and receipts?',
@@ -7,13 +7,50 @@ const prompts = [
   'What updates can Cedar lose after a crash?',
 ]
 
-type Turn = { id: number; question: string } & (
+type Turn = { id: number; question: string; example: boolean } & (
   | { state: 'pending' }
   | { state: 'done'; result: Answer }
   | { state: 'error'; message: string }
 )
 
 type Selection = { turn: number; chunkId: string; citation?: Citation }
+
+function CorpusBrowser() {
+  const regionId = useId()
+  const [open, setOpen] = useState(false)
+  const [documents, setDocuments] = useState<CorpusDocument[] | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(false)
+
+  async function load() {
+    setLoading(true)
+    setError(false)
+    try {
+      setDocuments(await getCorpus())
+    } catch {
+      setError(true)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return <div className="corpus">
+    <button type="button" className="text-button" aria-expanded={open} aria-controls={regionId}
+      onClick={() => { setOpen(!open); if (!open && !documents && !loading) void load() }}>
+      {open ? 'Hide the demo corpus' : 'Browse the demo corpus'}
+    </button>
+    <section id={regionId} aria-label="Demo corpus" hidden={!open}>
+      <p>These fictional notes are the full searchable collection for this demo.</p>
+      <a href={CORPUS_URL} download="evidence-rag-demo-corpus.json">Download JSON</a>
+      {loading && <p role="status">Loading the corpus…</p>}
+      {error && <><p role="alert">Could not load the corpus.</p>
+        <button type="button" className="text-button" onClick={() => void load()}>Retry</button></>}
+      {documents && <ul>{documents.map(doc => <li key={doc.id}>
+        <h3>{doc.id}</h3><p className="passage">{doc.text}</p>
+      </li>)}</ul>}
+    </section>
+  </div>
+}
 
 function Inspector({ selection, hit, entry, onClose }: {
   selection: Selection | null; hit?: Evidence; entry?: Turn; onClose: () => void
@@ -104,15 +141,6 @@ export function App() {
   const inspector = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
-    const controller = new AbortController()
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)])
-    getHealth(signal).then(setHealth).catch(() => {
-      if (!controller.signal.aborted) setHealth('unavailable')
-    })
-    return () => controller.abort()
-  }, [])
-
-  useEffect(() => {
     if (turnList.current) turnList.current.scrollTop = turnList.current.scrollHeight
   }, [turns])
 
@@ -129,26 +157,42 @@ export function App() {
     setSelection(null)
   }
 
-  async function run(question: string, retryId?: number) {
+  const run = useCallback(async (question: string, example = false, retryId?: number) => {
     if (inFlight.current) return
     inFlight.current = true
     setBusy(true)
     const id = retryId ?? nextId.current++
-    const pending: Turn = { id, question, state: 'pending' }
+    const turn = { id, question, example }
+    const pending: Turn = { ...turn, state: 'pending' }
     setTurns(previous => retryId
       ? previous.map(turn => turn.id === id ? pending : turn)
       : [...previous, pending])
     try {
       const result = await ask(question)
-      setTurns(previous => previous.map(turn => turn.id === id ? { id, question, state: 'done', result } : turn))
+      setTurns(previous => previous.map(item => item.id === id ? { ...turn, state: 'done', result } : item))
+      const first = result.evidence[0]
+      if (example && first) setSelection({ turn: id, chunkId: first.id })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Request failed. Try again.'
-      setTurns(previous => previous.map(turn => turn.id === id ? { id, question, state: 'error', message } : turn))
+      setTurns(previous => previous.map(item => item.id === id ? { ...turn, state: 'error', message } : item))
     } finally {
       inFlight.current = false
       setBusy(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)])
+    getHealth(signal).then(info => {
+      if (controller.signal.aborted) return
+      setHealth(info)
+      if (info.demo_corpus && nextId.current === 1) void run(prompts[0], true)
+    }).catch(() => {
+      if (!controller.signal.aborted) setHealth('unavailable')
+    })
+    return () => controller.abort()
+  }, [run])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -162,6 +206,7 @@ export function App() {
   const entry = selection ? turns.find(turn => turn.id === selection.turn) : undefined
   const hit = entry?.state === 'done' ? entry.result.evidence.find(item => item.id === selection?.chunkId) : undefined
   const inspectorProps = { selection, entry, hit, onClose: closeSource }
+  const demoCorpus = health !== null && health !== 'unavailable' && health.demo_corpus
 
   return <main className="workbench">
     <header className="masthead">
@@ -173,43 +218,57 @@ export function App() {
       <p className="health" role="status">
         {health === null ? 'Connecting…' : health === 'unavailable' ? 'Could not check service status' : <>
           <strong>{health.mode === 'passages' ? 'Passage retrieval · no LLM' : `${health.mode} · local model`}</strong>
-          <span>{health.method.toUpperCase()} · {health.chunks} indexed chunks</span>
+          <span>{health.documents} {demoCorpus ? 'sample ' : ''}{health.documents === 1 ? 'document' : 'documents'} · {health.chunks} indexed {health.chunks === 1 ? 'chunk' : 'chunks'}</span>
         </>}
       </p>
     </header>
+    {demoCorpus && <CorpusBrowser />}
     <div className="workspace">
       <section className="chat" aria-labelledby="chat-heading">
         <div className="chat-header">
           <h2 id="chat-heading">Questions</h2>
-          <p>Each question runs independently.</p>
+          <p>{demoCorpus ? 'Search fictional engineering notes. No upload or setup needed.' : 'Each question runs independently.'}</p>
         </div>
-        {turns.length === 0 ? <div className="examples">
-          <p className="eyebrow">Try a sample query</p>
-          <ul>{prompts.map(prompt => <li key={prompt}>
-            <button type="button" onClick={() => { setQuestion(prompt); questionInput.current?.focus() }}>
-              {prompt}<span aria-hidden="true">↗</span>
-            </button>
-          </li>)}</ul>
-        </div> : <ol className="turns" ref={turnList} aria-label="Question history">
+        {turns.length > 0 && <ol className="turns" ref={turnList} aria-label="Question history">
           {turns.map(turn => <li className="turn" key={turn.id}>
-            <div className="question"><span className="eyebrow">Question {turn.id}</span><p>{turn.question}</p></div>
+            <div className="question"><span className="eyebrow">{turn.example ? 'Sample question' : `Question ${turn.id}`}</span><p>{turn.question}</p></div>
             {turn.state === 'pending' && <p role="status" className="pending">Searching the index…</p>}
             {turn.state === 'error' && <div className="error">
               <p role="alert">{turn.message}</p>
-              <button type="button" className="text-button" disabled={busy} onClick={() => void run(turn.question, turn.id)}>Retry</button>
+              <button type="button" className="text-button" disabled={busy} onClick={() => void run(turn.question, turn.example, turn.id)}>Retry</button>
             </div>}
             {turn.state === 'done' && <Result data={turn.result}
               onSelect={(chunkId, citation) => openSource({ turn: turn.id, chunkId, citation })} />}
+            {turn.example && selection?.turn === turn.id && !mobileOpen && <div className="inline-inspector">
+              <Inspector {...inspectorProps} />
+            </div>}
           </li>)}
         </ol>}
+        <div className="examples">
+          <p className="eyebrow">Run a sample question</p>
+          <ul>{prompts.map(prompt => <li key={prompt}>
+            <button type="button" disabled={busy} onClick={() => void run(prompt, true)}>
+              {prompt}<span aria-hidden="true">↗</span>
+            </button>
+          </li>)}</ul>
+        </div>
         <form className="composer" onSubmit={submit}>
           <label htmlFor="question">Question</label>
           <textarea id="question" ref={questionInput} rows={2} maxLength={MAX_QUESTION} required
-            placeholder="Ask about the indexed documents…" value={question}
+            placeholder="Ask about the indexed documents…" value={question} aria-describedby="composer-shortcuts"
+            onKeyDown={event => {
+              if (event.key !== 'Enter' || event.shiftKey || event.altKey ||
+                  event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+              event.preventDefault()
+              if (!event.repeat) event.currentTarget.form?.requestSubmit()
+            }}
             onChange={event => setQuestion(event.target.value)} />
           <div className="composer-footer">
-            <span>Don’t enter sensitive information.</span>
-            <button type="submit" disabled={busy || !question.trim()}>Ask</button>
+            <div>
+              <p id="composer-shortcuts">Enter to ask · Shift+Enter for a new line</p>
+              <p>Don’t enter sensitive information.</p>
+            </div>
+            <button type="submit" title="Ask (Enter, Ctrl+Enter, or ⌘+Enter)" disabled={busy || !question.trim()}>Ask</button>
           </div>
         </form>
       </section>

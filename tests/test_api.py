@@ -1,3 +1,5 @@
+import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -18,7 +20,9 @@ def client():
 def test_demo_and_search_read_answer_workflow():
     with client() as api:
         assert "Evidence RAG" in api.get("/").text
-        assert api.get("/health").json()["chunks"] == 8
+        health = api.get("/health").json()
+        assert health["chunks"] == 8
+        assert health["public_demo"] is False
         query = {"question": "Which database stores Atlas inventory and receipts?", "top_k": 1}
         hit = api.post("/search", json=query).json()["evidence"][0]
         assert api.get("/chunks/" + hit["id"]).json()["document_id"] == "atlas-storage"
@@ -72,7 +76,9 @@ def test_public_demo_only_exposes_workbench_and_query_api(monkeypatch, tmp_path)
     engine = Engine(Retriever(ingest(Path("examples/corpus.jsonl"))))
     with TestClient(create_app(engine, public_demo=True)) as api:
         assert api.get("/").status_code == 200
-        assert api.get("/health").json()["mode"] == "passages"
+        health = api.get("/health").json()
+        assert health["mode"] == "passages"
+        assert health["public_demo"] is True
         assert api.post("/ask", json={"question": "Atlas inventory"}).status_code == 200
         for route in ("/docs", "/redoc", "/openapi.json", "/chunks/atlas-storage:0", "/runs/1"):
             assert api.get(route).status_code == 404
@@ -84,3 +90,32 @@ def test_public_demo_refuses_a_model_backed_engine():
     engine.mode = "agent"
     with pytest.raises(ValueError, match="BM25 passage"):
         create_app(engine, public_demo=True)
+
+
+def test_demo_corpus_endpoint_lists_every_fictional_document(monkeypatch, tmp_path):
+    (tmp_path / "ui-assets").mkdir()
+    (tmp_path / "index.html").write_text("Evidence RAG", encoding="utf-8")
+    monkeypatch.setattr(api_module, "WORKBENCH", tmp_path, raising=False)
+    fixture = Path("examples/corpus.jsonl")
+    engine = Engine(Retriever(ingest(fixture)))
+    with TestClient(create_app(engine, public_demo=True)) as api:
+        health = api.get("/health").json()
+        assert (health["documents"], health["chunks"]) == (8, 8)
+        assert health["demo_corpus"] is True
+        corpus = api.get("/corpus")
+        assert corpus.status_code == 200
+        expected = [json.loads(line) for line in fixture.read_text(encoding="utf-8").splitlines()]
+        assert corpus.json() == {"documents": expected}
+
+
+def test_corpus_export_is_not_available_for_local_or_custom_indexes(monkeypatch, tmp_path):
+    (tmp_path / "ui-assets").mkdir()
+    (tmp_path / "index.html").write_text("Evidence RAG", encoding="utf-8")
+    monkeypatch.setattr(api_module, "WORKBENCH", tmp_path, raising=False)
+    chunks = ingest(Path("examples/corpus.jsonl"))
+    with client() as local:
+        assert local.get("/corpus").status_code == 404
+    chunks[0] = replace(chunks[0], text="Custom content")
+    with TestClient(create_app(Engine(Retriever(chunks)), public_demo=True)) as custom:
+        assert custom.get("/health").json()["demo_corpus"] is False
+        assert custom.get("/corpus").status_code == 404

@@ -3,8 +3,10 @@ export type Mode = 'passages' | 'flashrag' | 'qwen' | 'agent'
 export interface Health {
   status: 'ok'
   chunks: number
+  documents: number
   method: string
   mode: Mode
+  demo_corpus: boolean
 }
 
 export interface Evidence {
@@ -71,4 +73,12 @@ export function ask(question: string): Promise<Answer> {
 
 export function getHealth(signal: AbortSignal): Promise<Health> {
   return request('/health', { signal })
+}
+
+export const CORPUS_URL = '/corpus'
+export type CorpusDocument = { id: string; text: string }
+
+export async function getCorpus(): Promise<CorpusDocument[]> {
+  const data = await request<{ documents: CorpusDocument[] }>(CORPUS_URL, { signal: AbortSignal.timeout(10_000) })
+  return data.documents
 }

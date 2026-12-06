@@ -10,6 +10,7 @@ export default defineConfig({
     proxy: {
       '/ask': 'http://127.0.0.1:8000',
       '/health': 'http://127.0.0.1:8000',
+      '/corpus': 'http://127.0.0.1:8000',
     },
   },
 })

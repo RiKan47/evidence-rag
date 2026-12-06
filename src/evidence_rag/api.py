@@ -15,6 +15,8 @@ from .engine import Engine
 
 STATIC = Path(__file__).with_name("static")
 WORKBENCH = STATIC / "workbench"
+# Pin the reviewed fictional index so public-demo mode never exports a custom index.
+DEMO_FINGERPRINT = "3599b2439c441c2c13b87d4843eaacf9c2e6e7a151becc1d9de94ac026be13cd"
 
 
 class Query(BaseModel):
@@ -38,6 +40,8 @@ def create_app(engine: Engine, *, public_demo: bool = False) -> FastAPI:
     app.state.capacity = gate
     chunk_by_id = {c.id: c for c in engine.retriever.chunks}
     fingerprint = digest(engine.retriever.chunks)
+    demo_corpus = public_demo and fingerprint == DEMO_FINGERPRINT
+    document_count = len({chunk.document_id for chunk in chunk_by_id.values()})
 
     @app.get("/", response_class=HTMLResponse)
     def home():
@@ -49,10 +53,23 @@ def create_app(engine: Engine, *, public_demo: bool = False) -> FastAPI:
         return {
             "status": "ok",
             "chunks": len(chunk_by_id),
+            "documents": document_count,
             "corpus_sha256": fingerprint,
             "method": engine.retriever.method,
             "mode": engine.mode,
+            "public_demo": public_demo,
+            "demo_corpus": demo_corpus,
         }
+
+    if demo_corpus:
+
+        @app.get("/corpus")
+        def corpus():
+            return {
+                "documents": [
+                    {"id": chunk.document_id, "text": chunk.text} for chunk in chunk_by_id.values()
+                ]
+            }
 
     def run_bounded(function):
         if not gate.acquire(blocking=False):

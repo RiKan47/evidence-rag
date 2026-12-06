@@ -2,7 +2,7 @@
 
 ## What visitors see
 
-The React + TypeScript workbench calls the real FastAPI `/ask` endpoint. The first public version searches the eight fictional Atlas, Beacon, Cedar, and Delta documents with BM25 and shows the actual source text. It is labeled “Passage retrieval · no LLM,” not a hosted generative model. Generated answers, exact-quote citations, and tool traces remain available with the local model setup in [the walkthrough](demo.md).
+The React + TypeScript workbench calls the real FastAPI `/ask` endpoint. On entry it runs the Atlas inventory question and opens the matching source, with no typing or upload. Other sample questions run in one click. Enter, Ctrl+Enter, or Cmd+Enter submits a custom question; Shift+Enter adds a line. The first public version searches eight fictional Atlas, Beacon, Cedar, and Delta documents (eight indexed chunks). **Browse the demo corpus** shows the complete searchable collection and a JSON download. The demo is labeled “Passage retrieval · no LLM,” not a hosted generative model. Generated answers, exact-quote citations, and tool traces remain available with the local model setup in [the walkthrough](demo.md).
 
 ## Verify the deployment image locally
 
@@ -11,7 +11,7 @@ docker build --target public-demo -t evidence-rag:public-demo .
 docker run --rm -p 127.0.0.1:8000:8000 evidence-rag:public-demo
 ```
 
-The `public-demo` target builds the frontend, bakes in the fictional index, and runs as an unprivileged user. It serves the UI, `/health`, and `/ask` on the same origin, with query and server concurrency limits. It disables OpenAPI, trace, search, and chunk endpoints and does not write or persist questions in the application. No uploads, keys, model weights, external inference calls, or disk volume are needed. Do not use a custom corpus or enable a model on an anonymous service. Before promoting the link, check the host's logging policy, body/rate controls and usage protection; the application limits concurrent work, not requests per IP or per day.
+The `public-demo` target builds the frontend, bakes in the fictional index, and runs as an unprivileged user. It serves the UI, `/health`, and `/ask` on the same origin, with query and server concurrency limits. `/corpus` is enabled only for the reviewed fictional index, not local or custom indexes. The demo disables OpenAPI, trace, search, and chunk endpoints and does not write or persist questions in the application. No uploads, keys, model weights, external inference calls, or disk volume are needed. Do not use a custom corpus or enable a model on an anonymous service. Before promoting the link, check the host's logging policy, body/rate controls and usage protection; the application limits concurrent work, not requests per IP or per day.
 
 ## Host it without changing repository visibility
 
@@ -21,6 +21,6 @@ Recommended first choice: a [Render Docker web service](https://render.com/docs/
 
 ## Release checks and portfolio link
 
-1. Open the assigned HTTPS URL from an anonymous browser. Check `/health`, ask the Atlas inventory question, and open the `atlas-storage` source. Ask `zzqxv` and verify the no-match state. Repeat the source interaction on mobile. Confirm `/runs/…` and `/docs` return 404. Test from cold as well as warm.
+1. Open the assigned HTTPS URL from an anonymous browser. Verify the Atlas example and `atlas-storage` source appear without interaction, then run the Beacon sample in one click. Browse the full corpus, check the document/chunk counts, and download its JSON. Submit `zzqxv` with Enter and verify the no-match state. Repeat on mobile. Confirm `/runs/…` and `/docs` return 404. Test from cold as well as warm.
 2. Add a **Try live demo** link to the Evidence RAG card and project detail on the Netlify portfolio. Label it “Live document search · no LLM,” and add React/TypeScript to this project’s stack. Use the actual tested HTTPS URL, not a placeholder or private GitHub link. Verify both surfaces on the deployed portfolio before sharing.
 3. Keep code publication separate: review a clean export (including license, corpus attribution and benchmark provenance) and its retained history before creating a public repository. Do not flip the development archive public merely to host the demo.
