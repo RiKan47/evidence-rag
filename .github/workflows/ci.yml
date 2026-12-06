@@ -29,18 +29,38 @@ jobs:
         with:
           name: offline-report-${{ matrix.python }}
           path: results/offline/
+  workbench:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
   container:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t evidence-rag:demo .
+      - run: docker build --target public-demo -t evidence-rag:demo .
       - run: |
           docker run -d --name evidence-rag -p 127.0.0.1:8000:8000 evidence-rag:demo
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8000/health; then break; fi
             sleep 1
           done
-          curl --fail --silent http://127.0.0.1:8000/health
+          origin=http://127.0.0.1:8000
+          curl --fail --silent "$origin/health"
+          asset=$(curl --fail --silent "$origin/" | grep -oE '/ui-assets/[a-zA-Z0-9_-]+\.js')
+          test -n "$asset"
+          curl --fail --silent "$origin$asset" -o /dev/null
+          test "$(curl --silent -o /dev/null -w '%{http_code}' "$origin/docs")" = 404
           curl --fail --silent -H 'Content-Type: application/json' -d '{"question":"Which database stores Atlas inventory and receipts?"}' http://127.0.0.1:8000/ask
       - if: always()
         run: docker logs evidence-rag || true

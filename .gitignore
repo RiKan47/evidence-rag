@@ -10,3 +10,5 @@ dist/
 work/
 results/
 .cache/
+node_modules/
+src/evidence_rag/static/workbench/

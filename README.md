@@ -17,7 +17,14 @@ evidence-rag index examples/corpus.jsonl
 evidence-rag serve
 ```
 
-Open **http://127.0.0.1:8000**. The default demo returns passages and needs no model downloads or API keys.
+Open **http://127.0.0.1:8000**. The default demo returns passages and needs no model downloads or API keys. The Python-only setup serves a minimal fallback page. To use the React/TypeScript workbench locally, build it before starting (or restarting) the API:
+
+```bash
+npm ci --prefix web
+npm run build --prefix web
+```
+
+Use Node 24.15+ on the Node 24 line. For frontend development, keep FastAPI running at port 8000 and run `npm run dev --prefix web`. Vite proxies `/ask` and `/health` to FastAPI. The workbench keeps a per-tab question history; questions are independent, not model conversation history.
 
 ```bash
 evidence-rag ask "Which database stores Atlas inventory and receipts?"
@@ -77,7 +84,7 @@ docker build -t evidence-rag:demo .
 docker run --rm -p 127.0.0.1:8000:8000 evidence-rag:demo
 ```
 
-The container uses an unprivileged account. An optional research image includes local-model dependencies:
+The container bundles the React workbench and uses an unprivileged account. For a restricted, hosted version of the demo, see the [live demo runbook](docs/live-demo.md). An optional research image includes local-model dependencies:
 
 ```bash
 docker build --target research -t evidence-rag:research .
@@ -97,8 +104,11 @@ Use `--mode agent` in the container command to select the agent. Model inference
 ruff check src tests scripts
 ruff format --check src tests scripts
 pytest -q
+npm ci --prefix web
+npm test --prefix web
+npm run build --prefix web
 ```
 
-CI runs offline tests on Python 3.11/3.12 and a container smoke test. Model execution has a separate manual workflow to keep ordinary pushes lightweight.
+CI runs offline tests on Python 3.11/3.12, React tests and type checking, and a container smoke test. Model execution has a separate manual workflow to keep ordinary pushes lightweight.
 
 Built with [FlashRAG](https://github.com/RUC-NLPIR/FlashRAG), PyTorch, Hugging Face Transformers, Sentence Transformers, FastAPI, and SQLite. Public benchmark attribution is recorded by the importer. The original example corpus and application code use the MIT license.

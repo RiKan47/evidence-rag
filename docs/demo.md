@@ -7,7 +7,7 @@ evidence-rag index examples/corpus.jsonl
 evidence-rag serve
 ```
 
-Open the browser and ask “Which database stores Atlas inventory and receipts?” Expand a source card. It should identify `atlas-storage` and preserve the original passage. The passage mode displays copied text; select a model mode at server startup to generate an answer.
+With the React bundle built (`npm ci --prefix web && npm run build --prefix web`), open the browser and choose “Which database stores Atlas inventory and receipts?” Press **Ask**, then select `atlas-storage` to inspect the original text and chunk ID. Try `zzqxv` for a no-match result; the earlier source stays accessible. The passage mode displays copied text and does not claim to generate answers. For public hosting, see the [demo runbook](live-demo.md).
 
 Use the tools directly:
 
@@ -35,7 +35,7 @@ evidence-rag replay RUN_ID --index work/index.json --trace-db work/traces.sqlite
 
 Replay should report verified tool observations and zero model calls. Rebuild with changed text and replay against that new index to see the fingerprint rejection.
 
-The browser displays quotations and run traces in model-agent modes. `/runs/RUN_ID` returns persisted events even after restarting against the same trace database.
+In model-agent modes the React workbench separates retrieved passages from source quotations and highlights the cited quote inside its original chunk. Expand the run trace to see the observed model/tool events. `/runs/RUN_ID` returns persisted events even after restarting against the same trace database.
 
 ## 3. Show retrieval versus answer quality
 

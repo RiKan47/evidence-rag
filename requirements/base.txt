@@ -1,16 +1,18 @@
+annotated-doc==0.0.5
+    # via fastapi
 annotated-types==0.8.0
     # via pydantic
 anyio==4.15.1
     # via
     #   httpx
     #   starlette
-certifi==2026.7.22
+certifi==2026.10.18
     # via
     #   httpcore
     #   httpx
 click==8.5.0
     # via uvicorn
-fastapi==0.115.14
+fastapi==0.165.2
     # via evidence-rag (pyproject.toml)
 h11==0.16.0
     # via
@@ -28,6 +30,8 @@ iniconfig==2.3.1
     # via pytest
 numpy==1.26.4
     # via evidence-rag (pyproject.toml)
+opentelemetry-api==1.46.1
+    # via starlette
 packaging==26.3
     # via pytest
 pluggy==1.6.0
@@ -38,15 +42,15 @@ pydantic-core==2.46.5
     # via pydantic
 pygments==2.21.0
     # via pytest
-pypdf==6.19.0
+pypdf==6.21.4
     # via evidence-rag (pyproject.toml)
-pytest==8.4.2
+pytest==9.0.3
     # via evidence-rag (pyproject.toml)
 ruff==0.11.13
     # via evidence-rag (pyproject.toml)
 sniffio==1.3.1
     # via httpx
-starlette==0.46.2
+starlette==1.6.0
     # via fastapi
 typing-extensions==4.16.0
     # via

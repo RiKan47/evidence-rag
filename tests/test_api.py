@@ -1,7 +1,9 @@
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
+from evidence_rag import api as api_module
 from evidence_rag.api import create_app
 from evidence_rag.corpus import ingest
 from evidence_rag.engine import Engine
@@ -47,3 +49,38 @@ def test_overload_rejected_instead_of_unbounded_queue():
             gate.release()
             gate.release()
         assert api.post("/ask", json={"question": "database"}).status_code == 200
+
+
+def test_built_workbench_serves_its_bundled_assets(monkeypatch, tmp_path):
+    assets = tmp_path / "ui-assets"
+    assets.mkdir()
+    (assets / "index-123.js").write_text("const workbench = true;", encoding="utf-8")
+    (tmp_path / "index.html").write_text(
+        '<script type="module" src="/ui-assets/index-123.js"></script>', encoding="utf-8"
+    )
+    monkeypatch.setattr(api_module, "WORKBENCH", tmp_path, raising=False)
+    with client() as api:
+        assert "/ui-assets/index-123.js" in api.get("/").text
+        assert api.get("/ui-assets/index-123.js").text == "const workbench = true;"
+        assert api.get("/ui-assets/not-found.js").status_code == 404
+
+
+def test_public_demo_only_exposes_workbench_and_query_api(monkeypatch, tmp_path):
+    (tmp_path / "ui-assets").mkdir()
+    (tmp_path / "index.html").write_text("Evidence RAG", encoding="utf-8")
+    monkeypatch.setattr(api_module, "WORKBENCH", tmp_path, raising=False)
+    engine = Engine(Retriever(ingest(Path("examples/corpus.jsonl"))))
+    with TestClient(create_app(engine, public_demo=True)) as api:
+        assert api.get("/").status_code == 200
+        assert api.get("/health").json()["mode"] == "passages"
+        assert api.post("/ask", json={"question": "Atlas inventory"}).status_code == 200
+        for route in ("/docs", "/redoc", "/openapi.json", "/chunks/atlas-storage:0", "/runs/1"):
+            assert api.get(route).status_code == 404
+        assert api.post("/search", json={"question": "Atlas"}).status_code == 404
+
+
+def test_public_demo_refuses_a_model_backed_engine():
+    engine = Engine(Retriever(ingest(Path("examples/corpus.jsonl"))))
+    engine.mode = "agent"
+    with pytest.raises(ValueError, match="BM25 passage"):
+        create_app(engine, public_demo=True)

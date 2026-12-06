@@ -48,6 +48,9 @@ def main() -> None:
         else:
             child.add_argument("--host", default="127.0.0.1")
             child.add_argument("--port", type=int, default=8000)
+            child.add_argument(
+                "--public-demo", action="store_true", help="serve only the read-only passage demo"
+            )
     args = parser.parse_args()
     try:
         if args.command == "index":
@@ -64,6 +67,8 @@ def main() -> None:
 
             print(json.dumps(replay(TraceStore(args.trace_db), args.run_id, retriever), indent=2))
             return
+        if getattr(args, "public_demo", False) and (args.mode, args.method) != ("passages", "bm25"):
+            raise ValueError("public demo requires BM25 passage retrieval")
         engine = Engine(
             retriever,
             args.mode,
@@ -88,6 +93,12 @@ def main() -> None:
 
             from .api import create_app
 
-            uvicorn.run(create_app(engine), host=args.host, port=args.port)
+            uvicorn.run(
+                create_app(engine, public_demo=args.public_demo),
+                host=args.host,
+                port=args.port,
+                access_log=not args.public_demo,
+                limit_concurrency=32 if args.public_demo else None,
+            )
     except (ValueError, OSError, ImportError) as error:
         parser.exit(2, f"error: {error}\n")
