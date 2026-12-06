@@ -92,6 +92,20 @@ def test_public_demo_refuses_a_model_backed_engine():
         create_app(engine, public_demo=True)
 
 
+def test_vague_question_returns_no_evidence_instead_of_a_random_passage(monkeypatch, tmp_path):
+    (tmp_path / "ui-assets").mkdir()
+    (tmp_path / "index.html").write_text("Evidence RAG", encoding="utf-8")
+    monkeypatch.setattr(api_module, "WORKBENCH", tmp_path, raising=False)
+    fixture = Path("src/evidence_rag/static/demo/corpus.jsonl")
+    engine = Engine(Retriever(ingest(fixture)))
+    with TestClient(create_app(engine, public_demo=True)) as api:
+        vague = api.post("/ask", json={"question": "what else?"}).json()
+        assert vague["evidence"] == []
+        assert "No confident match" in vague["answer"]
+        useful = api.post("/ask", json={"question": "Beacon cache expiry"}).json()
+        assert useful["evidence"][0]["document_id"] == "beacon-cache"
+
+
 def test_demo_corpus_endpoint_lists_every_reviewed_document(monkeypatch, tmp_path):
     (tmp_path / "ui-assets").mkdir()
     (tmp_path / "index.html").write_text("Evidence RAG", encoding="utf-8")

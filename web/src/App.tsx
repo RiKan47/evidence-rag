@@ -112,7 +112,9 @@ function Result({ data, onSelect }: {
   const passageMode = data.mode === 'passages'
   const abstained = data.status === 'abstained'
   return <div className="result">
-    <h3>{passageMode ? (data.evidence.length ? 'Best matching passage' : 'No evidence') : abstained ? 'Abstained' : 'Answer'}</h3>
+    <h3>{passageMode
+      ? (data.evidence.length ? 'Best matching passage' : 'No confident match')
+      : abstained ? 'Abstained' : 'Answer'}</h3>
     <p className="passage">{abstained
       ? `The model declined to answer${data.stop_reason ? ` (${data.stop_reason.replaceAll('_', ' ')})` : ''}.`
       : data.answer}</p>
@@ -161,7 +163,12 @@ export function App() {
   const inspector = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
-    if (turnList.current) turnList.current.scrollTop = turnList.current.scrollHeight
+    // Keep the newest question anchored at the top of the transcript so it is
+    // never scrolled out of view; only the answer below it scrolls.
+    const list = turnList.current
+    const last = list?.lastElementChild as HTMLElement | null
+    if (!list || !last) return
+    list.scrollTop = last.offsetTop
   }, [turns])
 
   function openSource(value: Selection) {
@@ -190,8 +197,10 @@ export function App() {
     try {
       const result = await ask(question)
       setTurns(previous => previous.map(item => item.id === id ? { ...turn, state: 'done', result } : item))
+      // Follow the newest answer, and never leave a previous source on screen
+      // under a question that matched nothing.
       const first = result.evidence[0]
-      if (example && first) setSelection({ turn: id, chunkId: first.id })
+      setSelection(first ? { turn: id, chunkId: first.id } : null)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Request failed. Try again.'
       setTurns(previous => previous.map(item => item.id === id ? { ...turn, state: 'error', message } : item))

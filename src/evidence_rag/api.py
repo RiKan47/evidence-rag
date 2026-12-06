@@ -27,9 +27,14 @@ class Query(BaseModel):
     expand: int = Field(default=0, ge=0, le=2)
 
 
+DEMO_MIN_CONFIDENCE = 0.30
+
+
 def create_app(engine: Engine, *, public_demo: bool = False) -> FastAPI:
     if public_demo and (engine.mode != "passages" or engine.retriever.method != "bm25"):
         raise ValueError("public demo requires BM25 passage retrieval")
+    if public_demo:
+        engine.min_confidence = max(engine.min_confidence, DEMO_MIN_CONFIDENCE)
     built = (WORKBENCH / "index.html").is_file() and (WORKBENCH / "ui-assets").is_dir()
     if public_demo and not built:
         raise ValueError("public demo requires the built React workbench")

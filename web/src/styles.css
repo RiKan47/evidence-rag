@@ -59,7 +59,7 @@ mark { background: #f4dda0; color: var(--ink); }
 .examples button, .sources button { min-height: 44px; background: transparent; color: var(--accent); text-align: left; }
 .examples button { border: 1px solid var(--line); border-radius: 5px; min-height: 38px; white-space: nowrap; padding: 4px 8px; font-size: .83rem; }
 .examples button:hover, .sources button:hover { background: var(--tint); }
-.turns { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.turns { min-height: 0; position: relative; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .turn + .turn { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
 .question { padding: 12px 14px; background: var(--tint); border-radius: 5px; }
 .question p { margin-top: 4px; white-space: pre-wrap; }
