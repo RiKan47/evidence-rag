@@ -93,6 +93,12 @@ docker run --rm -p 127.0.0.1:8000:8000 evidence-rag:research
 
 Use `--mode agent` in the container command to select the agent. Model inference on a small CPU is considerably slower than the passage demo. The HTTP service is intended for local use; its two in-flight query slots reject overload with HTTP 429.
 
+## Hosted demo dataset
+
+The `public-demo` image indexes 102 documents (698 chunks): the FastAPI documentation at a pinned commit plus the eight fictional examples. Rebuild the snapshot with `python scripts/prepare_demo_corpus.py`; the FastAPI text is MIT-licensed and its license ships beside the snapshot.
+
+Public-demo mode adds two boundaries that the local workbench does not need. A BM25 confidence floor rejects vague questions ("what else?") instead of returning a weak passage, and `/corpus` exposes the snapshot only when the loaded index matches the reviewed fingerprint. See [docs/live-demo.md](docs/live-demo.md).
+
 ## Design and verification
 
 - [Architecture and invariants](docs/architecture.md)
