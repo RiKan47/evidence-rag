@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  test: {
+    setupFiles: ['./src/test-setup.ts'],
+  },
   build: {
     outDir: '../src/evidence_rag/static/workbench',
     assetsDir: 'ui-assets',

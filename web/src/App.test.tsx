@@ -60,10 +60,10 @@ test('the public demo shows corpus size and lets visitors browse or download it'
   render(<App />)
   expect(await screen.findByText(/8 sample documents · 8 indexed chunks/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Browse the demo corpus' }))
-  const corpus = within(screen.getByRole('region', { name: 'Demo corpus' }))
+  const corpus = within(screen.getByRole('dialog', { name: 'Demo corpus' }))
   const download = await corpus.findByRole('link', { name: 'Download JSON' })
   expect(download.getAttribute('href')).toBe('/corpus')
-  expect(await corpus.findByRole('heading', { name: hit.document_id })).toBeTruthy()
+  expect(await corpus.findByText(hit.document_id)).toBeTruthy()
 })
 
 test('submits independent questions and opens the evidence from its own turn', async () => {

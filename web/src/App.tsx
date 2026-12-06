@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ask, CORPUS_URL, getCorpus, getHealth, MAX_QUESTION, type Answer, type Citation, type CorpusDocument, type Evidence, type Health } from './api'
 
+const promptLabels = ['Atlas inventory', 'Beacon cache', 'FastAPI workers', 'Cedar recovery']
 const prompts = [
   'Which database stores Atlas inventory and receipts?',
   'How long do Beacon cache entries live?',
+  'How do I run FastAPI with multiple Uvicorn workers?',
   'What updates can Cedar lose after a crash?',
 ]
 
@@ -17,7 +19,9 @@ type Selection = { turn: number; chunkId: string; citation?: Citation }
 
 function CorpusBrowser() {
   const regionId = useId()
-  const [open, setOpen] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [filter, setFilter] = useState('')
+  const [limit, setLimit] = useState(16)
   const [documents, setDocuments] = useState<CorpusDocument[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
@@ -34,22 +38,38 @@ function CorpusBrowser() {
     }
   }
 
-  return <div className="corpus">
-    <button type="button" className="text-button" aria-expanded={open} aria-controls={regionId}
-      onClick={() => { setOpen(!open); if (!open && !documents && !loading) void load() }}>
-      {open ? 'Hide the demo corpus' : 'Browse the demo corpus'}
+  const matches = documents?.filter(doc => doc.id.includes(filter.trim().toLowerCase())) ?? []
+  return <>
+    <button type="button" className="corpus-trigger" aria-haspopup="dialog" aria-controls={regionId}
+      onClick={() => { dialog.current?.showModal(); if (!documents && !loading) void load() }}>
+      Browse the demo corpus
     </button>
-    <section id={regionId} aria-label="Demo corpus" hidden={!open}>
-      <p>These fictional notes are the full searchable collection for this demo.</p>
-      <a href={CORPUS_URL} download="evidence-rag-demo-corpus.json">Download JSON</a>
-      {loading && <p role="status">Loading the corpus…</p>}
-      {error && <><p role="alert">Could not load the corpus.</p>
-        <button type="button" className="text-button" onClick={() => void load()}>Retry</button></>}
-      {documents && <ul>{documents.map(doc => <li key={doc.id}>
-        <h3>{doc.id}</h3><p className="passage">{doc.text}</p>
-      </li>)}</ul>}
-    </section>
-  </div>
+    <dialog ref={dialog} id={regionId} className="corpus" aria-label="Demo corpus"
+      onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); dialog.current?.close() } }}>
+      <header className="corpus-header">
+        <h2>Demo corpus</h2>
+        <button type="button" className="text-button" onClick={() => dialog.current?.close()}>Close</button>
+      </header>
+      <div className="corpus-tools">
+        <p>FastAPI’s documentation (MIT) plus eight fictional engineering notes. Every document is indexed for retrieval.</p>
+        <a href={CORPUS_URL} download="evidence-rag-demo-corpus.json">Download JSON</a>
+        <a href="https://github.com/fastapi/fastapi/tree/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs" target="_blank" rel="noreferrer">Upstream sources ↗</a>
+        <label htmlFor={`${regionId}-filter`}>Filter by document ID</label>
+        <input id={`${regionId}-filter`} type="search" value={filter}
+          onChange={event => { setFilter(event.target.value); setLimit(16) }} />
+        {documents && <p role="status">Showing {Math.min(limit, matches.length)} of {matches.length} matching documents</p>}
+      </div>
+      <section className="corpus-list" aria-label="Corpus documents" tabIndex={0}>
+        {loading && <p role="status">Loading the corpus…</p>}
+        {error && <><p role="alert">Could not load the corpus.</p>
+          <button type="button" className="text-button" onClick={() => void load()}>Retry</button></>}
+        {documents && <ul>{matches.slice(0, limit).map(doc => <li key={doc.id}>
+          <details><summary>{doc.id}</summary><p className="passage">{doc.text}</p></details>
+        </li>)}</ul>}
+        {matches.length > limit && <button type="button" className="text-button" onClick={() => setLimit(limit + 16)}>Show more</button>}
+      </section>
+    </dialog>
+  </>
 }
 
 function Inspector({ selection, hit, entry, onClose }: {
@@ -65,7 +85,7 @@ function Inspector({ selection, hit, entry, onClose }: {
         {selection && <button className="text-button" type="button" onClick={onClose}>Close</button>}
       </div>
       {selection && entry ? (
-        <section className="source-content">
+        <section className="source-content" tabIndex={0} aria-label="Source passage">
           <p className="eyebrow">Question {entry.id}</p>
           <h3>{hit?.document_id ?? selection.citation?.document_id}</h3>
           {quote && <blockquote>{quote}</blockquote>}
@@ -213,23 +233,25 @@ export function App() {
       <div>
         <p className="eyebrow">Document QA workbench</p>
         <h1>Evidence RAG</h1>
-        <p className="intro">Ask a question. Inspect the text behind the result.</p>
+        <p className="intro">Search documents. Inspect the source.</p>
       </div>
+      <div className="header-actions">
       <p className="health" role="status">
         {health === null ? 'Connecting…' : health === 'unavailable' ? 'Could not check service status' : <>
           <strong>{health.mode === 'passages' ? 'Passage retrieval · no LLM' : `${health.mode} · local model`}</strong>
           <span>{health.documents} {demoCorpus ? 'sample ' : ''}{health.documents === 1 ? 'document' : 'documents'} · {health.chunks} indexed {health.chunks === 1 ? 'chunk' : 'chunks'}</span>
         </>}
       </p>
+      {demoCorpus && <CorpusBrowser />}
+      </div>
     </header>
-    {demoCorpus && <CorpusBrowser />}
     <div className="workspace">
       <section className="chat" aria-labelledby="chat-heading">
         <div className="chat-header">
           <h2 id="chat-heading">Questions</h2>
-          <p>{demoCorpus ? 'Search fictional engineering notes. No upload or setup needed.' : 'Each question runs independently.'}</p>
+          <p>{demoCorpus ? 'FastAPI guides and sample engineering notes' : 'Each question runs independently.'}</p>
         </div>
-        {turns.length > 0 && <ol className="turns" ref={turnList} aria-label="Question history">
+        <ol className="turns" ref={turnList} aria-label="Question history" tabIndex={0}>
           {turns.map(turn => <li className="turn" key={turn.id}>
             <div className="question"><span className="eyebrow">{turn.example ? 'Sample question' : `Question ${turn.id}`}</span><p>{turn.question}</p></div>
             {turn.state === 'pending' && <p role="status" className="pending">Searching the index…</p>}
@@ -243,17 +265,17 @@ export function App() {
               <Inspector {...inspectorProps} />
             </div>}
           </li>)}
-        </ol>}
-        <div className="examples">
-          <p className="eyebrow">Run a sample question</p>
-          <ul>{prompts.map(prompt => <li key={prompt}>
-            <button type="button" disabled={busy} onClick={() => void run(prompt, true)}>
-              {prompt}<span aria-hidden="true">↗</span>
+        </ol>
+        <div className="examples" aria-label="Sample questions">
+          <span className="eyebrow">Try</span>
+          <ul>{prompts.map((prompt, index) => <li key={prompt}>
+            <button type="button" disabled={busy} aria-label={prompt} title={prompt} onClick={() => void run(prompt, true)}>
+              {promptLabels[index]} <span aria-hidden="true">↗</span>
             </button>
           </li>)}</ul>
         </div>
         <form className="composer" onSubmit={submit}>
-          <label htmlFor="question">Question</label>
+          <label htmlFor="question" className="visually-hidden">Question</label>
           <textarea id="question" ref={questionInput} rows={2} maxLength={MAX_QUESTION} required
             placeholder="Ask about the indexed documents…" value={question} aria-describedby="composer-shortcuts"
             onKeyDown={event => {
@@ -264,10 +286,7 @@ export function App() {
             }}
             onChange={event => setQuestion(event.target.value)} />
           <div className="composer-footer">
-            <div>
-              <p id="composer-shortcuts">Enter to ask · Shift+Enter for a new line</p>
-              <p>Don’t enter sensitive information.</p>
-            </div>
+            <p id="composer-shortcuts">Enter to ask · Shift+Enter for a new line</p>
             <button type="submit" title="Ask (Enter, Ctrl+Enter, or ⌘+Enter)" disabled={busy || !question.trim()}>Ask</button>
           </div>
         </form>

@@ -5,7 +5,7 @@ services:
     plan: free
     autoDeployTrigger: 'off'
     dockerfilePath: ./Dockerfile
-    dockerCommand: evidence-rag serve --public-demo --index /app/index.json --host 0.0.0.0
+    dockerCommand: evidence-rag serve --public-demo --index /app/work/demo-index.json --host 0.0.0.0
     healthCheckPath: /health
     envVars:
       - key: PORT

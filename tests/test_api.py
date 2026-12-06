@@ -92,20 +92,25 @@ def test_public_demo_refuses_a_model_backed_engine():
         create_app(engine, public_demo=True)
 
 
-def test_demo_corpus_endpoint_lists_every_fictional_document(monkeypatch, tmp_path):
+def test_demo_corpus_endpoint_lists_every_reviewed_document(monkeypatch, tmp_path):
     (tmp_path / "ui-assets").mkdir()
     (tmp_path / "index.html").write_text("Evidence RAG", encoding="utf-8")
     monkeypatch.setattr(api_module, "WORKBENCH", tmp_path, raising=False)
-    fixture = Path("examples/corpus.jsonl")
+    fixture = Path("src/evidence_rag/static/demo/corpus.jsonl")
     engine = Engine(Retriever(ingest(fixture)))
     with TestClient(create_app(engine, public_demo=True)) as api:
         health = api.get("/health").json()
-        assert (health["documents"], health["chunks"]) == (8, 8)
+        assert health["documents"] >= 75
+        assert health["chunks"] > health["documents"]
         assert health["demo_corpus"] is True
         corpus = api.get("/corpus")
         assert corpus.status_code == 200
         expected = [json.loads(line) for line in fixture.read_text(encoding="utf-8").splitlines()]
-        assert corpus.json() == {"documents": expected}
+        assert corpus.json()["documents"] == expected
+        assert "Sebastián Ramírez" in corpus.json()["upstream"]["license"]
+        question = {"question": "How do I run FastAPI with multiple Uvicorn workers?", "top_k": 1}
+        hit = api.post("/ask", json=question).json()["evidence"][0]
+        assert hit["document_id"] == "fastapi/deployment/server-workers"
 
 
 def test_corpus_export_is_not_available_for_local_or_custom_indexes(monkeypatch, tmp_path):

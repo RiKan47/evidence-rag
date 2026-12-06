@@ -2,7 +2,7 @@
 
 ## What visitors see
 
-The React + TypeScript workbench calls the real FastAPI `/ask` endpoint. On entry it runs the Atlas inventory question and opens the matching source, with no typing or upload. Other sample questions run in one click. Enter, Ctrl+Enter, or Cmd+Enter submits a custom question; Shift+Enter adds a line. The first public version searches eight fictional Atlas, Beacon, Cedar, and Delta documents (eight indexed chunks). **Browse the demo corpus** shows the complete searchable collection and a JSON download. The demo is labeled “Passage retrieval · no LLM,” not a hosted generative model. Generated answers, exact-quote citations, and tool traces remain available with the local model setup in [the walkthrough](demo.md).
+The React + TypeScript workbench calls the real FastAPI `/ask` endpoint. On entry it runs the Atlas inventory question and opens the matching source, with no typing or upload. Other sample questions run in one click. Enter, Ctrl+Enter, or Cmd+Enter submits a custom question; Shift+Enter adds a line. The public version indexes 102 documents (698 chunks): the FastAPI documentation at a pinned commit plus eight fictional Atlas, Beacon, Cedar, and Delta notes. The page states that size on arrival, and **Browse the demo corpus** lists every document with filter, paging, and a JSON download. FastAPI docs are MIT-licensed; `src/evidence_rag/static/demo/FASTAPI-LICENSE.txt` ships beside the snapshot, which `scripts/prepare_demo_corpus.py` rebuilds from the pinned revision. The demo is labeled “Passage retrieval · no LLM,” not a hosted generative model. Generated answers, exact-quote citations, and tool traces remain available with the local model setup in [the walkthrough](demo.md).
 
 ## Verify the deployment image locally
 
@@ -11,7 +11,7 @@ docker build --target public-demo -t evidence-rag:public-demo .
 docker run --rm -p 127.0.0.1:8000:8000 evidence-rag:public-demo
 ```
 
-The `public-demo` target builds the frontend, bakes in the fictional index, and runs as an unprivileged user. It serves the UI, `/health`, and `/ask` on the same origin, with query and server concurrency limits. `/corpus` is enabled only for the reviewed fictional index, not local or custom indexes. The demo disables OpenAPI, trace, search, and chunk endpoints and does not write or persist questions in the application. No uploads, keys, model weights, external inference calls, or disk volume are needed. Do not use a custom corpus or enable a model on an anonymous service. Before promoting the link, check the host's logging policy, body/rate controls and usage protection; the application limits concurrent work, not requests per IP or per day.
+The `public-demo` target builds the frontend, bakes in the reviewed index, and runs as an unprivileged user. It serves the UI, `/health`, and `/ask` on the same origin, with query and server concurrency limits. `/corpus` is enabled only when the index fingerprint matches the reviewed snapshot, so local or custom indexes never expose their documents. The demo disables OpenAPI, trace, search, and chunk endpoints and does not write or persist questions in the application. No uploads, keys, model weights, external inference calls, or disk volume are needed. Do not use a custom corpus or enable a model on an anonymous service. Before promoting the link, check the host's logging policy, body/rate controls and usage protection; the application limits concurrent work, not requests per IP or per day.
 
 ## Host it without changing repository visibility
 

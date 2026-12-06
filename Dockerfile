@@ -23,6 +23,7 @@ COPY examples/ examples/
 RUN pip install --no-deps . && evidence-rag index examples/corpus.jsonl --output /app/index.json
 RUN useradd --create-home --uid 10001 app && mkdir -p /app/work && chown app:app /app/index.json /app/work
 USER app
+RUN evidence-rag index src/evidence_rag/static/demo/corpus.jsonl --output /app/work/demo-index.json
 EXPOSE 8000
 CMD ["evidence-rag", "serve", "--index", "/app/index.json", "--host", "0.0.0.0"]
 
@@ -38,6 +39,6 @@ EXPOSE 8000
 CMD ["evidence-rag", "serve", "--index", "/app/index.json", "--host", "0.0.0.0", "--mode", "flashrag", "--method", "hybrid"]
 
 FROM demo AS public-demo
-CMD ["evidence-rag", "serve", "--public-demo", "--index", "/app/index.json", "--host", "0.0.0.0"]
+CMD ["evidence-rag", "serve", "--public-demo", "--index", "/app/work/demo-index.json", "--host", "0.0.0.0"]
 
 FROM demo AS default

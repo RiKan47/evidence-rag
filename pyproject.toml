@@ -20,7 +20,7 @@ evidence-rag = "evidence_rag.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-evidence_rag = ["static/*.html", "static/workbench/*.html", "static/workbench/ui-assets/*"]
+evidence_rag = ["static/*.html", "static/demo/*", "static/workbench/*.html", "static/workbench/ui-assets/*"]
 
 [tool.ruff]
 line-length = 100

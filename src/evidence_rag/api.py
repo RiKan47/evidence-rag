@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import threading
 from pathlib import Path
 
@@ -15,8 +16,9 @@ from .engine import Engine
 
 STATIC = Path(__file__).with_name("static")
 WORKBENCH = STATIC / "workbench"
-# Pin the reviewed fictional index so public-demo mode never exports a custom index.
-DEMO_FINGERPRINT = "3599b2439c441c2c13b87d4843eaacf9c2e6e7a151becc1d9de94ac026be13cd"
+# Pin the reviewed snapshot so public-demo mode never exports a custom index.
+DEMO_FINGERPRINT = "d8893c2fd4db4a7d54f93cdb114148d849d98be5e3f97e6e6f554d9b036766d6"
+DEMO_FILES = STATIC / "demo"
 
 
 class Query(BaseModel):
@@ -62,14 +64,22 @@ def create_app(engine: Engine, *, public_demo: bool = False) -> FastAPI:
         }
 
     if demo_corpus:
+        snapshot = {
+            "documents": [
+                json.loads(line)
+                for line in (DEMO_FILES / "corpus.jsonl").read_text(encoding="utf-8").splitlines()
+            ],
+            "upstream": {
+                "name": "FastAPI documentation",
+                "repository": "https://github.com/fastapi/fastapi",
+                "revision": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+                "license": (DEMO_FILES / "FASTAPI-LICENSE.txt").read_text(encoding="utf-8"),
+            },
+        }
 
         @app.get("/corpus")
         def corpus():
-            return {
-                "documents": [
-                    {"id": chunk.document_id, "text": chunk.text} for chunk in chunk_by_id.values()
-                ]
-            }
+            return snapshot
 
     def run_bounded(function):
         if not gate.acquire(blocking=False):
