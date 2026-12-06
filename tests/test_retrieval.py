@@ -68,3 +68,14 @@ def test_expansion_stays_inside_document_and_deduplicates():
 def test_query_bounds(question, k, expand):
     with pytest.raises(ValueError):
         Retriever(ingest(Path("examples/corpus.jsonl"))).search(question, k, expand)
+
+
+def test_discourse_words_do_not_match_unrelated_passages():
+    retriever = Retriever(ingest(Path("examples/corpus.jsonl")))
+
+    assert retriever.search("what else?") == []
+    assert retriever.search("tell me something") == []
+    assert (
+        retriever.search("which database stores atlas inventory")[0].chunk.document_id
+        == "atlas-storage"
+    )

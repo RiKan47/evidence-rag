@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: evidence-rag-demo
+    runtime: docker
+    plan: free
+    autoDeployTrigger: 'off'
+    dockerfilePath: ./Dockerfile
+    dockerCommand: evidence-rag serve --public-demo --index /app/work/demo-index.json --host 0.0.0.0
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: '8000'
